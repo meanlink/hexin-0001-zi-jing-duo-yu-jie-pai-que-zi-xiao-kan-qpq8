@@ -1,13 +1,13 @@
-from fastapi import APIRouter, Depends
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Response
 
 from glyph.catalogue import all_faces, register_face
 from glyph.delivery import manifest, manifest_csv
 from glyph.demo import seed
 from glyph.proofs import all_proofs, proof_by_code, register_proof, require_draft, require_revision, revise
 from glyph.proposals import generate
+from glyph.receipts import history as receipt_history, record as record_receipt
 from glyph.review import assign, lock_proof, review_rows
-from glyph.schemas import AssignmentForm, ProofForm, ProofRevision, ReviewVersion, TypefaceForm
+from glyph.schemas import AssignmentForm, ProofForm, ProofRevision, ReceiptForm, ReviewVersion, TypefaceForm
 from infra.auth import access
 from infra.db import tx
 from infra.queue import enqueue
@@ -80,6 +80,22 @@ def lock(code: str, form: ReviewVersion, user=Depends(reviewer)):
 def delivery(code: str):
     with tx() as db:
         return manifest(db, proof_by_code(db, code))
+
+
+@router.get("/proofs/{code}/receipts")
+def receipts(code: str):
+    with tx() as db:
+        proof_by_code(db, code)
+        return receipt_history(db, code)
+
+
+@router.post("/proofs/{code}/receipts", status_code=201)
+def receive(code: str, form: ReceiptForm, response: Response, user=Depends(editor)):
+    with tx() as db:
+        result = record_receipt(db, code, form, user["email"])
+    if result["duplicated"]:
+        response.status_code = 200
+    return result
 
 
 @router.get("/proofs/{code}/manifest.csv")

@@ -11,7 +11,7 @@ export async function review(root) {
   const proofs = await glyphApi.proofs();
   const chosen = currentProof(proofs);
   root.classList.add("glyph-work");
-  const heading = pilot("字形覆盖与打样许可", "逐字审校", "用样张上下文检索字库，再逐字确认实际字体。");
+  const heading = pilot("字形覆盖与打样许可", "逐字审校", "候选按回单净票与样张相似度排序，再逐字确认实际字体。");
   if (!chosen) {
     root.innerHTML = heading + empty("没有可审校的稿件。", "/#desk", "去稿台登记");
     return;

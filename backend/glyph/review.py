@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from glyph.catalogue import all_faces, face_by_code, options
 from glyph.models import permitted, required_glyphs
 from glyph.proofs import proof_by_code, require_draft, require_revision
+from glyph.receipts import vote_tally
 
 
 def assignments(db, code):
@@ -17,27 +18,54 @@ def assignments(db, code):
     return {row["glyph"]: row for row in rows}
 
 
+def rank_candidates(covered, tally, similarities, glyph):
+    """Top three licensed, covering faces: net votes first, then specimen similarity.
+
+    Votes are tallied at read time, so a freshly received receipt reorders the
+    list even while a specimen retrieval job is still running.
+    """
+    ranked = [
+        {
+            "face_code": face["code"],
+            "family": face["family"],
+            "net_votes": tally.get((glyph, face["code"]), 0),
+            "similarity": similarities.get(face["code"]),
+        }
+        for face in covered
+        if face["eligible"]
+    ]
+    ranked.sort(key=lambda item: (
+        -item["net_votes"],
+        item["similarity"] is None,
+        -(item["similarity"] or 0.0),
+        item["face_code"],
+    ))
+    return ranked[:3]
+
+
 def review_rows(db, proof):
     assigned = assignments(db, proof["code"])
     faces = all_faces(db)
-    proposed = defaultdict(list)
+    similarities = defaultdict(dict)
     for row in db.all(
-        """SELECT glyph, face_code, rank, similarity FROM glyph_proposals
-           WHERE proof_code = %s AND revision = %s ORDER BY rank""",
+        """SELECT glyph, face_code, similarity FROM glyph_proposals
+           WHERE proof_code = %s AND revision = %s""",
         (proof["code"], proof["revision"]),
     ):
-        proposed[row["glyph"]].append(row)
-    return [
-        {
+        similarities[row["glyph"]][row["face_code"]] = row["similarity"]
+    tally = vote_tally(db, proof["use_kind"])
+    rows = []
+    for glyph in required_glyphs(proof["copy_text"]):
+        covered = options(faces, glyph, proof["use_kind"])
+        rows.append({
             "glyph": glyph,
             "codepoint": f"U+{ord(glyph):04X}",
             "assigned": assigned.get(glyph),
             "eligible": glyph in assigned and permitted(proof["use_kind"], assigned[glyph]["license_kind"]),
-            "options": options(faces, glyph, proof["use_kind"]),
-            "proposals": proposed[glyph],
-        }
-        for glyph in required_glyphs(proof["copy_text"])
-    ]
+            "options": covered,
+            "proposals": rank_candidates(covered, tally, similarities[glyph], glyph),
+        })
+    return rows
 
 
 def assign(db, code, glyph, form):

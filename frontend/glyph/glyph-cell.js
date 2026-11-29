@@ -1,9 +1,12 @@
 import { esc } from "../ui.js";
 
 function candidateNames(row) {
-  const options = new Map(row.options.map(face => [face.code, face.family]));
-  const candidates = row.proposals.map(item => `<li>${esc(options.get(item.face_code) ?? item.face_code)} · ${(item.similarity * 100).toFixed(1)}%</li>`);
-  return candidates.length ? `<ol class="glyph-rank">${candidates.join("")}</ol>` : "<small>暂无检索候选</small>";
+  const candidates = row.proposals.map(item => {
+    const votes = `净票${item.net_votes > 0 ? "+" : ""}${item.net_votes}`;
+    const similarity = item.similarity == null ? "样张待检" : `样张 ${(item.similarity * 100).toFixed(1)}%`;
+    return `<li>${esc(item.family)} · ${votes} · ${similarity}</li>`;
+  });
+  return candidates.length ? `<ol class="glyph-rank">${candidates.join("")}</ol>` : "<small>暂无合规字库候选</small>";
 }
 
 export function glyphCell(row, editable) {

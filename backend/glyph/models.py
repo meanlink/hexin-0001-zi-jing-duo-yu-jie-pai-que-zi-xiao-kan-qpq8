@@ -18,6 +18,19 @@ class ProofState(StrEnum):
     LOCKED = "locked"
 
 
+class ReceiptResult(StrEnum):
+    QUALIFIED = "qualified"
+    REWORK = "rework"
+    WITHDRAWN = "withdrawn"
+
+
+RECEIPT_SCORE = {
+    ReceiptResult.QUALIFIED: 1,
+    ReceiptResult.REWORK: -1,
+    ReceiptResult.WITHDRAWN: 0,
+}
+
+
 def normalize_copy(value: str) -> str:
     cleaned = normalize("NFC", value.replace("\r\n", "\n")).strip()
     if not cleaned:

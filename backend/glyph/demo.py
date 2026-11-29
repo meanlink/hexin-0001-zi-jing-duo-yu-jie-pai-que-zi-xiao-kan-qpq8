@@ -43,7 +43,18 @@ def seed(db):
                 "INSERT INTO font_assignments (proof_code, glyph, face_code) VALUES ('SQ-090', %s, 'MING-A')",
                 (glyph,),
             )
+        for receipt_no, glyph, version, result in (
+            ("RC-9001", "西", 1, "qualified"),
+            ("RC-9002", "门", 1, "qualified"),
+        ):
+            db.execute(
+                """INSERT INTO cutting_receipts
+                   (receipt_no, proof_code, revision, glyph, face_code, receipt_version, result, received_by)
+                   VALUES (%s, 'SQ-090', 1, %s, 'MING-A', %s, %s, 'archive@demo.local')
+                   ON CONFLICT (receipt_no) DO NOTHING""",
+                (receipt_no, glyph, version, result),
+            )
     return {
         table: db.one(f"SELECT COUNT(*) AS count FROM {table}")["count"]
-        for table in ("proofs", "typefaces", "font_assignments", "glyph_proposals")
+        for table in ("proofs", "typefaces", "font_assignments", "glyph_proposals", "cutting_receipts")
     }

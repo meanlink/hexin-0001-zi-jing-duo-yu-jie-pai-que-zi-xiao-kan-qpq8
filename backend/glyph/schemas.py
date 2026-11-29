@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
 
-from glyph.models import LicenseKind, UseKind, normalize_copy, required_glyphs
+from glyph.models import LicenseKind, ReceiptResult, UseKind, normalize_copy, required_glyphs
 
 
 class ProofForm(BaseModel):
@@ -52,3 +52,12 @@ class AssignmentForm(BaseModel):
 
 class ReviewVersion(BaseModel):
     revision: int = Field(ge=1)
+
+
+class ReceiptForm(BaseModel):
+    receipt_no: str = Field(pattern=r"^[A-Z0-9][A-Z0-9-]{2,23}$")
+    revision: int = Field(ge=1)
+    glyph: str = Field(min_length=1, max_length=1)
+    face_code: str = Field(pattern=r"^[A-Z][A-Z0-9-]{1,19}$")
+    receipt_version: int = Field(ge=1)
+    result: ReceiptResult

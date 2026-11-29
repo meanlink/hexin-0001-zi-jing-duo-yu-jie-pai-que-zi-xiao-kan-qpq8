@@ -19,6 +19,8 @@
 5. 09:30，审校员尝试锁稿，看到 안 的许可问题和 내 的覆盖缺口。
 6. 09:36，为 안、내 改用汀声常用字。审校员再次签发，锁定 SQ-102 的 R1。
 7. 09:45，从交付页导出 `SQ-102-r1.csv`，制版员有两份字体文件和对应字符。
+8. 10:20，切割车间交回回单：SQ-102 的「巷」用松桥明体上机合格。交付页登记后计一票。
+9. 10:30，另一张商用稿打开逐字审校页，「巷」的候选已按新净票重排，无需等检索重跑。
 
 ## 启动与本地调试
 
@@ -52,10 +54,14 @@ docker compose exec -T backend python -m scripts.seed_demo
 
 ## 检索与锁稿口径
 
-把每个字体包样张的 1～3 字符 n-gram 作为语料。训练阶段以 `1 + ln((1 + 文档数)/(1 + 文档频次))` 计算 IDF。查询用稿件中含该字的行，转为 L2 归一化 TF-IDF 向量。系统先根据覆盖表和用途许可筛选，再按余弦相似度排序，字体包编号用于同分决胜。候选是建议；实际指派由制稿员逐字维护。没有合法覆盖时列表留空，必须补包或改稿。文本按 Unicode NFC 归一化，空白由下游版面处理。固定稿件和字库目录时排序可复现。
+把每个字体包样张的 1～3 字符 n-gram 作为语料。训练阶段以 `1 + ln((1 + 文档数)/(1 + 文档频次))` 计算 IDF。查询用稿件中含该字的行，转为 L2 归一化 TF-IDF 向量。系统先根据覆盖表和用途许可筛选，再按余弦相似度为每个合规字库打分并全部储存，字体包编号用于同分决胜。候选是建议；实际指派由制稿员逐字维护。没有合法覆盖时列表留空，必须补包或改稿。文本按 Unicode NFC 归一化，空白由下游版面处理。固定稿件和字库目录时排序可复现。
+
+## 回单计票口径
+
+样张合适不等于上机不糊，切割车间的回单才是字体表现的票源。回单上的字和字体与已签发切割单对得上才计票；同一单同一字按回单版本取最新，合格加一、返工扣一、撤回清零。乱序送达的旧版本留档但不生效，同一回单编号重试不重复计票。逐字审校页从有覆盖且许可合规的字库中，按同用途同字的净票取前三，同票再比样张相似度。净票在打开页面时实时汇总，不经过检索 Worker：回单收妥后哪怕样张检索还在跑，打开就按新票排。回单在交付页登记，接口为 `POST /proofs/{code}/receipts`。
 
 草稿可更新文案，修订后保留仍适用的指派，移除消失字符的指派并清理旧版候选。审校锁稿需要当前版每个可见字符均有授权合规的覆盖。锁稿后固定字库与字符清单。CSV 使用 UTF-8 BOM，展示在网页上的字形采用界面字体。实际字体文件由制版方管理，样册登记的是人工核对的覆盖数据和文件名。组合符和变体选择符由 API 明确拒绝。
 
-共享枚举 `UseKind`、`LicenseKind`、`ProofState` 在 `backend/glyph/models.py`、`backend/glyph/schemas.py`、`backend/migrations/10_glyph.sql` 与 `frontend/glyph/labels.js`。角色和任务状态位于 `backend/infra/roles.py`、`frontend/session.js`。
+共享枚举 `UseKind`、`LicenseKind`、`ProofState`、`ReceiptResult` 在 `backend/glyph/models.py`、`backend/glyph/schemas.py`、`backend/migrations/10_glyph.sql`、`backend/migrations/11_receipts.sql` 与 `frontend/glyph/labels.js`。角色和任务状态位于 `backend/infra/roles.py`、`frontend/session.js`。
 
 许可证见 [LICENSE](LICENSE)。

@@ -17,6 +17,8 @@ export const glyphApi = {
   assign: (code, form) => api(proofPath(code) + "/assignments", {method: "PUT", body: form}),
   lock: (code, revision) => api(proofPath(code) + "/lock", post({revision})),
   manifest: code => api(proofPath(code) + "/manifest"),
+  receipts: code => api(proofPath(code) + "/receipts"),
+  receive: (code, form) => api(proofPath(code) + "/receipts", post(form)),
 };
 
 export async function downloadManifest(code, revision) {

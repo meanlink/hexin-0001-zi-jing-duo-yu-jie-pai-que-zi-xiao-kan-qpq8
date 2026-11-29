@@ -1,7 +1,9 @@
 """Character n-gram retrieval for font packages.
 
 Each font's specimen text is a document. Fits IDF across this catalogue,
-transforms the per-glyph line context, and ranks eligible packages by cosine.
+transforms the per-glyph line context, and scores every eligible package by
+cosine. All scores are stored; the review page re-ranks them by receipt
+votes at read time and shows the top three.
 """
 from collections import Counter
 from math import log, sqrt
@@ -45,6 +47,6 @@ def retrieve(copy_text: str, use_kind: str, faces: list[dict]) -> list[dict]:
             for face, vector in zip(faces, vectors)
             if glyph in face["coverage"] and permitted(use_kind, face["license_kind"])
         ]
-        for rank, (score, face_code) in enumerate(sorted(scored, key=lambda row: (-row[0], row[1]))[:3], 1):
+        for rank, (score, face_code) in enumerate(sorted(scored, key=lambda row: (-row[0], row[1])), 1):
             candidates.append({"glyph": glyph, "face_code": face_code, "rank": rank, "similarity": round(score, 5)})
     return candidates
